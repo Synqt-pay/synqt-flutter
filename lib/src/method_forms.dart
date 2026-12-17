@@ -1,7 +1,8 @@
 // ignore_for_file: lines_longer_than_80_chars
 
+import 'package:synqt_core/synqt_core_internal.dart';
+
 import 'method_form.dart';
-import 'payment_methods.dart';
 
 /// One entry per direct API payment method a payer can fill in, shown by `Payin.presentPaymentSheet`.
 final List<MethodForm> methodForms = [

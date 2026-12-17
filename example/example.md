@@ -4,7 +4,7 @@ Your backend mints a SYNQT token for the order (see the README, step 2). The app
 
 ```dart
 import 'package:flutter/widgets.dart';
-import 'package:synqt/synqt.dart';
+import 'package:synqt_ui/synqt_ui.dart';
 
 Future<void> pay(BuildContext context, String token, String payinId) async {
   final payin = Synqt(SynqtEnvironment.sandbox).payin(

@@ -3,13 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:synqt_core/synqt_core_internal.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'addon.dart';
 import 'method_form.dart';
-import 'payment_methods.dart';
 import 'payment_sheet_model.dart';
-import 'results.dart';
 import 'strings.dart';
 import 'ui/theme.dart';
 import 'ui/widgets.dart';

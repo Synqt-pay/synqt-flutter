@@ -1,8 +1,44 @@
-# SYNQT Flutter SDK
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/synqt-logo-negative.svg">
+    <img alt="Synqt" src="docs/images/synqt-logo-positive.svg" width="160">
+  </picture>
+</p>
+
+# SYNQT Flutter payment sheet
 
 Take payments (SYNQT payins) in a Flutter app on iOS and Android. The SDK can show a Synqt-branded payment sheet that asks the payer for exactly the details their payment method needs, send the payment, and tell you what to do next. You don't build or maintain any payment forms.
 
 It covers SYNQT API version 2 (spec 2.84): the direct API for all payment methods except CARD, and the hosted Payment Web App. CARD comes from a separate card add-on (`synqt_card`), available on request from SYNQT to PCI DSS compliant merchants. It is the Flutter counterpart of SYNQT's native iOS and Android SDKs: the same API, the same payment sheet, the same field rules and the same wording. One Dart codebase serves both platforms, so there is nothing to port per platform. Where it behaves differently from the native SDKs, [Differences from the native SDKs](#differences-from-the-native-sdks) lists every case.
+
+## How the packages fit together
+
+The SYNQT Flutter SDK is three packages, so an app includes only what it uses.
+
+| Package | What it holds | Needs | Use it when |
+|---|---|---|---|
+| [synqt_core](https://pub.dev/packages/synqt_core) | The API models and client, and nothing else. No UI. The only package that talks to SYNQT. | Nothing from SYNQT but the API. | You build your own checkout screens, or you only call SYNQT from code, such as a service or a background job. |
+| **synqt_ui** (this package) | The payment sheet, its forms, strings, colours and fonts, and the hosted Payment Web App view. | Core | You want SYNQT to draw the payment sheet. This covers every payment method except CARD. |
+| [synqt_card](https://github.com/synqt-pay/synqt-flutter-card) | The card fields only: they draw, check and encrypt the card details. | UI (and so Core) | You are PCI DSS compliant, SYNQT has enabled CARD for your merchant account, and you want the sheet to take card payments. |
+
+**Core** is the only package that makes calls to SYNQT, so any app that creates payins or reads their status needs it. It works on its own, with no UI and no card code.
+
+**UI** holds only the payment sheet and requires Core. It re-exports Core, so you add only `synqt_ui` and import `package:synqt_ui/synqt_ui.dart`.
+
+**Card** holds only the card fields and requires UI, and so Core. The UI package keeps the header, order summary, Pay button, errors and next steps; Card draws, checks and encrypts the card details and hands them back encrypted. pub brings UI and Core with it. Use the same release of all three. Card is available on request from SYNQT to PCI DSS compliant merchants. An app without it contains no card code, and neither Core nor UI ever sees a card number.
+
+
+<!--
+## Screenshots
+
+| Payment sheet (phone, light) | Payment sheet (phone, dark) | Payment sheet (tablet) |
+|---|---|---|
+| ![Payment sheet on a phone, light](docs/screenshots/payment-sheet-phone-light.png) | ![Payment sheet on a phone, dark](docs/screenshots/payment-sheet-phone-dark.png) | ![Payment sheet on a tablet](docs/screenshots/payment-sheet-tablet-light.png) |
+
+| Next step (QR code) | Pay offline (How to pay) | Field error |
+|---|---|---|
+| ![Next step with a QR code](docs/screenshots/next-step-qr.png) | ![How to pay offline](docs/screenshots/pay-offline.png) | ![A field error from SYNQT](docs/screenshots/field-error.png) |
+-->
 
 ## Requirements
 
@@ -17,20 +53,20 @@ Steps 1 and 2 happen once; steps 3 to 7 happen for every order.
 
 ### 1. Install the SDK
 
-The SDK is published on pub.dev as `synqt`. Add it to your app:
+The payment sheet is published on pub.dev as `synqt_ui`. Add it to your app:
 
 ```sh
-flutter pub add synqt
+flutter pub add synqt_ui
 ```
 
 or add it to your `pubspec.yaml` yourself and run `flutter pub get`:
 
 ```yaml
 dependencies:
-  synqt: ^0.1.0
+  synqt_ui: ^0.1.0
 ```
 
-To upgrade, run `flutter pub upgrade synqt`. The SDK brings its own fonts, strings and icons. On Android, make sure your app's main `AndroidManifest.xml` (not only the debug one) has `<uses-permission android:name="android.permission.INTERNET"/>`. Nothing goes in your iOS `Info.plist`.
+`synqt_ui` brings `synqt_core`, the API client, and re-exports it, so this one import is all the sheet needs. An app that only calls the API, without the sheet, can depend on `synqt_core` alone; it has no widgets and needs no Flutter UI packages. To upgrade, run `flutter pub upgrade synqt_ui`. The package brings its own fonts, strings and icons. On Android, make sure your app's main `AndroidManifest.xml` (not only the debug one) has `<uses-permission android:name="android.permission.INTERNET"/>`. Nothing goes in your iOS `Info.plist`.
 
 Apps that ship the SDK must include the Phosphor Icons MIT notice and the Instrument Sans OFL notice in `THIRD_PARTY_NOTICES.md`, for example on an acknowledgements screen. Flutter's own `LicensePage` does not pick these up.
 
@@ -41,7 +77,7 @@ This is the same for every SYNQT SDK. In short: your backend creates a payin ID 
 ### 3. Create the payin in the app
 
 ```dart
-import 'package:synqt/synqt.dart';
+import 'package:synqt_ui/synqt_ui.dart';
 
 final payin = Synqt(SynqtEnvironment.sandbox).payin(
   token: response.token,
@@ -58,7 +94,7 @@ This makes no network call. `payin()` throws `SynqtArgumentException` if the pay
 
 ```dart
 final offered = await payin.availablePaymentOptions();
-final supported = Synqt.directPaymentMethods.map((m) => m.code).toSet();
+final supported = SynqtPaymentMethods.directPaymentMethods.map((m) => m.code).toSet();
 final choices = offered.where((o) => supported.contains(o.code)).toList();
 ```
 
@@ -168,7 +204,7 @@ final status = await payin.status(); // either way, ask where the payment stands
 | `synqt.payin(token:payinId:money:returnUrl:callbackUrl:)` | One order's `Payin`. Throws `SynqtArgumentException` for a malformed ID. |
 | `Money(amount:currencyCode:)` | An amount as decimal text such as `'1250.00'`. `toString()` is the house format, such as `R1,250.00`. |
 | `payin.availablePaymentOptions(segmentCode:)` | `List<PaymentOption>`: `code`, `operators`, `segmentCode` and `name` (null for methods the sheet doesn't support). |
-| `Synqt.directPaymentMethods` | The methods the sheet can collect details for, each with `code` and `name`. |
+| `SynqtPaymentMethods.directPaymentMethods` | The methods the sheet can collect details for, each with `code` and `name`. |
 | `synqt.paymentOperators(token:)` | Every bank and provider SYNQT knows. Needs a token with `GET /payment-operators`, which `PAYIN_CREATE` tokens lack. |
 | `payin.presentPaymentSheet(context, paymentMethodCode:, prefill:, customerIp:, onPresented:, onPaymentStarted:)` | The Synqt payment sheet. Completes with `CreatePayinResult?`. |
 | `payin.create(paymentMethod, customerIp:)` | Your own UI: send a `PaymentMethod` you built. Returns `CreatePayinResult`. |
@@ -199,7 +235,7 @@ To add a language, copy both files to `<language>` versions (for example `sheet_
 
 - Never put the merchant's private key or secret key in an app. Tokens come from your backend, one per order, locked to the amount.
 - Only your backend's own status check proves a payment. The return URL, the sheet closing and `payin.status()` do not.
-- This SDK has no card code. CARD is offered only with the separate card add-on, for PCI DSS compliant merchants, which draws, checks and encrypts the card fields itself. The generated `CardMethod` has no raw card number field. The add-on uses this SDK's add-on API (`package:synqt/addon.dart`), which apps never need.
+- This SDK has no card code. CARD is offered only with the separate card add-on, for PCI DSS compliant merchants, which draws, checks and encrypts the card fields itself. The generated `CardMethod` has no raw card number field. The add-on uses this SDK's add-on API (`package:synqt_ui/addon.dart`), which apps never need.
 - Payment details include personal information (ID numbers, account numbers, phone numbers, emails) covered by POPIA. Don't log requests, responses or `SynqtApiException` descriptions alongside customer data.
 - The iOS SDK ships an Apple privacy manifest. A Flutter package cannot add one to the host app, so apps using this SDK on iOS must declare the same data types in their own `PrivacyInfo.xcprivacy`: copy the categories from the iOS SDK's `Sources/SynqtSDK/Resources/PrivacyInfo.xcprivacy`. The same applies to the Google Play data safety form.
 
@@ -256,7 +292,7 @@ The SYNQT calls, the payment methods and their fields, the field rules, the word
 
 ## Generated code and the SYNQT API version
 
-The payment method models (`lib/src/payment_methods.dart`), the sheet's fields (`lib/src/method_forms.dart`), all of the sheet's text (`lib/src/l10n/form_strings_en.dart` and `sheet_strings_en.dart`), the colours (`lib/src/ui/colors.dart`) and the shared field test cases (`test/field_cases_test.dart`) are generated from SYNQT's OpenAPI spec and SYNQT's shared tables. CARD's raw card number fields are left out of this SDK, as they put the app in PCI DSS scope; only the card add-on has them.
+The payment method models (`flutter-core/lib/src/payment_methods.dart`), the sheet's fields (`lib/src/method_forms.dart`), all of the sheet's text (`lib/src/l10n/form_strings_en.dart` and `sheet_strings_en.dart`), the colours (`lib/src/ui/colors.dart`) and the shared field test cases (`test/field_cases_test.dart`) are generated from SYNQT's OpenAPI spec and SYNQT's shared tables. CARD's raw card number fields are left out of this SDK, as they put the app in PCI DSS scope; only the card add-on has them.
 
 They are generated from SYNQT API 2.84 today, and the spec lives with the generator app. A new SYNQT API version replaces the generated files in one commit, and every SYNQT SDK moves to the same version together, so they all ask payers for the same things in the same words.
 
@@ -266,7 +302,7 @@ The Android README describes the South African mandatory fields, the "at least o
 
 ## Tests
 
-`test/` covers the models, the forms and their SA rules, parsing, error wording, the sheet's behaviour, the loader's keyframes, and the HTTP calls against a mock client. They are the iOS suite's tests, ported. Run them with `flutter test`.
+`test/` covers the forms and their SA rules, error wording, the sheet's behaviour, the loader's keyframes, the bank list and the add-on API, against a mock client where it makes calls. The models, the client and the payin flow are tested in `flutter-core`. Run them with `flutter test`.
 
 ## Running the example app
 

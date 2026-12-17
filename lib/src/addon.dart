@@ -1,8 +1,7 @@
 import 'package:flutter/widgets.dart';
+import 'package:synqt_core/synqt_core_internal.dart';
 
 import 'method_forms.dart';
-import 'payin.dart';
-import 'results.dart';
 
 /// A payment method an add-on adds to the payment sheet, registered with [addSheetMethod]. The sheet keeps its header,
 /// summary, Pay button, processing state, general errors and next steps; the add-on draws, checks and builds only its

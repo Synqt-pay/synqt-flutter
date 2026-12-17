@@ -1,5 +1,5 @@
-import 'payment_methods.dart';
-import 'results.dart';
+import 'package:synqt_core/synqt_core_internal.dart';
+
 import 'strings.dart';
 
 /// How the payment sheet asks for a field. [paymentOperator] lists the banks or providers availablePaymentOptions
