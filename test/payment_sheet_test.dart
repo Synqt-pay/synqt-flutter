@@ -6,10 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:synqt/src/method_forms.dart';
-import 'package:synqt/src/payment_sheet.dart';
-import 'package:synqt/src/results.dart';
-import 'package:synqt/synqt.dart';
+import 'package:synqt_core/synqt_core_internal.dart';
+import 'package:synqt_ui/src/method_forms.dart';
+import 'package:synqt_ui/src/payment_sheet.dart';
+import 'package:synqt_ui/synqt_ui.dart';
 
 // Set SYNQT_SHOTS to a folder to save a PNG of each screen, for checking the layout by eye.
 final _shots = Platform.environment['SYNQT_SHOTS'];

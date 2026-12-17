@@ -4,15 +4,14 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:synqt/src/method_forms.dart';
-import 'package:synqt/src/payin.dart' show SheetPayin;
-import 'package:synqt/src/payment_app.dart';
-import 'package:synqt/src/payment_sheet_model.dart';
-import 'package:synqt/src/method_form.dart';
-import 'package:synqt/src/results.dart';
-import 'package:synqt/src/strings.dart';
-import 'package:synqt/src/ui/widgets.dart';
-import 'package:synqt/synqt.dart';
+import 'package:synqt_core/synqt_core_internal.dart';
+import 'package:synqt_ui/src/method_forms.dart';
+import 'package:synqt_ui/src/payment_app.dart';
+import 'package:synqt_ui/src/method_form.dart';
+import 'package:synqt_ui/src/payment_sheet_model.dart';
+import 'package:synqt_ui/src/strings.dart';
+import 'package:synqt_ui/src/ui/widgets.dart';
+import 'package:synqt_ui/synqt_ui.dart';
 
 Payin payin([String id = 'order-1', http.Client? client]) => Synqt(SynqtEnvironment.sandbox, client: client).payin(
   token: 'a.b+c',
@@ -25,116 +24,6 @@ Payin payin([String id = 'order-1', http.Client? client]) => Synqt(SynqtEnvironm
 Map<String, Object?> json(String text) => jsonDecode(text) as Map<String, Object?>;
 
 void main() {
-  test('payment app url encodes params', () {
-    expect(
-      payin().paymentAppUrl(merchantCode: 'MID', extra: {'emailAddress': 'a@b.co'}),
-      'https://payment.sandbox.synqt.io/?merchantCode=MID&idPayin=order-1&token=a.b%2Bc&amount=12.3'
-      '&currencyCode=ZAR&callbackUrl=https%3A%2F%2Fx.io%2Fcb&returnUrl=https%3A%2F%2Fx.io%2Freturn&emailAddress=a%40b.co',
-    );
-  });
-
-  test('payment app offers a method and editable prefill', () {
-    final url = payin().paymentAppUrl(
-      merchantCode: 'MID',
-      paymentMethodCode: 'CAPITEC_PAY',
-      prefill: {'phoneNumber': '+27821234567'},
-    );
-    expect(
-      url,
-      endsWith(
-        '&paymentMethodCode=CAPITEC_PAY&optionsAvailable=true&phoneNumber=%2B27821234567&allowCustomerDataChange=true',
-      ),
-    );
-    expect(payin().paymentAppUrl(merchantCode: 'MID'), isNot(contains('optionsAvailable')));
-  });
-
-  test('rejects an unsafe payin ID and a malformed amount', () {
-    expect(() => payin('../x'), throwsA(isA<SynqtArgumentException>()));
-    expect(() => Money(amount: '12,30', currencyCode: 'ZAR'), throwsA(isA<SynqtArgumentException>()));
-  });
-
-  test('parses a redirect', () {
-    expect(
-      parseCreatePayin(r'{"redirectTo":{"method":"POST","url":"https://p.io","data":"{\"k\":\"v\",\"n\":1}"}}'),
-      const RedirectResult(httpMethod: 'POST', url: 'https://p.io', formData: {'k': 'v', 'n': '1'}),
-    );
-  });
-
-  test('parses status', () {
-    final status = parsePayinStatus(
-      json('''
-      {"paymentRequested":{"money":{"amount":100.50,"currencyCode":"ZAR"}},"fee":{"amount":2,"currencyCode":"ZAR"},
-       "process":{"status":"FAILED","isTest":true,"createdAt":"2026-10-26T10:00:00Z",
-         "failureReasons":{"failureReasonCode":"ENTITY_EXPIRED","message":"Expired","failedAt":"2026-10-26T12:00:00Z"}},
-       "paymentMethodResponse":{"paymentMethodCode":"CAPITEC_PAY"}}'''),
-    );
-    expect(status.status, PayinState.failed);
-    expect(status.status.isFinal && status.isTest, isTrue);
-    expect(status.requested, Money(amount: '100.5', currencyCode: 'ZAR'));
-    expect(status.fee, Money(amount: '2', currencyCode: 'ZAR'));
-    expect(status.failureReason?.code, 'ENTITY_EXPIRED');
-    expect(status.paymentMethod, isA<CapitecPayResponse>());
-  });
-
-  test('unknown status is not final', () {
-    final status = parsePayinStatus(json('{"process":{"status":"ON_HOLD"}}'));
-    expect(status.status, PayinState.unknown);
-    expect(status.status.isFinal, isFalse);
-  });
-
-  test('rand uses the house format', () {
-    expect(formatMoney('1250', 'ZAR'), 'R1,250.00');
-    expect(formatMoney('1250.5', 'USD'), 'USD 1,250.50');
-    expect(formatMoney('0.00012345', 'BTC'), 'BTC 0.00012345'); // real decimals are never rounded away
-    expect(formatMoney('1234567.10', 'ZAR'), 'R1,234,567.10');
-    expect(Money(amount: '1250.00', currencyCode: 'ZAR').toString(), 'R1,250.00');
-  });
-
-  test('errors keep code and field but never the value', () {
-    const body =
-        '[{"code":"INVALID_ACCOUNT_NUMBER","description":"Bad account","attrCode":"account.accountNumber","attrValue":"1234567890"}]';
-    final exception = SynqtApiException(406, parseErrors(body));
-    expect(exception.errors, [
-      const SynqtErrorReason(
-        code: 'INVALID_ACCOUNT_NUMBER',
-        field: 'account.accountNumber',
-        description: 'Bad account',
-      ),
-    ]);
-    expect(exception.toString(), 'SYNQT HTTP 406: INVALID_ACCOUNT_NUMBER (account.accountNumber)');
-    expect(exception.toString(), isNot(contains('1234567890')));
-    expect(payinErrors(exception), [
-      const PayinError('account.accountNumber', 'Check the account number and try again. (INVALID_ACCOUNT_NUMBER)'),
-    ]);
-    // A code with no payer wording never shows SYNQT's description, which is written for the merchant.
-    const unknown =
-        '[{"code":"EMAIL_INVALID","description":"Bad email","attrCode":"emailAddress"},{"code":"NEW_CODE","description":"Merchant note"}]';
-    final shown = payinErrors(SynqtApiException(406, parseErrors(unknown)));
-    expect(shown, [
-      const PayinError('emailAddress', 'Check this field (EMAIL_INVALID)'),
-      const PayinError(
-        null,
-        'Your payment could not be completed. Please try again, or choose another payment method. (NEW_CODE)',
-      ),
-    ]);
-    expect(shown.map((error) => error.text).join(), isNot(anyOf(contains('Bad email'), contains('Merchant note'))));
-  });
-
-  test('returnUrl must be https', () {
-    final synqt = Synqt(SynqtEnvironment.sandbox);
-    Payin make(String returnUrl) => synqt.payin(
-      token: 'a.b+c',
-      payinId: 'order-1',
-      money: Money(amount: '12.30', currencyCode: 'ZAR'),
-      returnUrl: returnUrl,
-      callbackUrl: 'https://x.io/cb',
-    );
-    for (final bad in ['http://x.io/return', 'myapp://return', 'x.io/return', '']) {
-      expect(() => make(bad), throwsA(isA<SynqtArgumentException>()), reason: bad);
-    }
-    expect(make('https://x.io/return'), isA<Payin>());
-  });
-
   test('sheet messages for other errors', () {
     expect(payinErrors(SynqtApiException(406, parseErrors('{"code":"SYSTEM","description":null}'))), [
       const PayinError(
@@ -322,69 +211,6 @@ void main() {
   });
 
   group('over HTTP', () {
-    test('create sends the method with SYNQT headers', () async {
-      late http.Request sent;
-      final client = MockClient((request) async {
-        sent = request;
-        return http.Response('{"paymentMethodResponse":{"paymentMethodCode":"CAPITEC_PAY","reference":"R1"}}', 200);
-      });
-      final result = await payin('order-1', client).create(
-        const CapitecPayMethod(
-          phoneNumber: '0821234567',
-          customerName: PersonName(lastName: 'Doe'),
-        ),
-      );
-      expect(sent.method, 'POST');
-      expect(sent.url.toString(), 'https://api.sandbox.synqt.io/payins/order-1');
-      expect(sent.headers['X-API-Version'], '2');
-      expect(sent.headers['Authorization'], 'Bearer a.b+c');
-      expect(json(sent.body)['paymentRequested'], {
-        'money': {'amount': 12.3, 'currencyCode': 'ZAR'},
-      });
-      expect((json(sent.body)['paymentMethod'] as Map)['paymentMethodCode'], 'CAPITEC_PAY');
-      expect(json(sent.body).containsKey('customerIp'), isFalse);
-      expect(((result as InstructionsResult).paymentMethod as CapitecPayResponse).reference, 'R1');
-    });
-
-    test('a 409 retry fetches the existing payin, but only for the same method', () async {
-      final client = MockClient(
-        (request) async => request.method == 'POST'
-            ? http.Response('[{"code":"PAYIN_ALREADY_EXISTS"}]', 409)
-            : http.Response('{"paymentMethodResponse":{"paymentMethodCode":"CAPITEC_PAY"}}', 200),
-      );
-      final started = payin('order-1', client);
-      expect(await started.create(const CapitecPayMethod(phoneNumber: '0821234567')), isA<InstructionsResult>());
-      await expectLater(
-        started.create(
-          const ZapperQrMethod(
-            emailAddress: 'a@b.co',
-            customerName: PersonName(firstName: 'A', lastName: 'B'),
-          ),
-        ),
-        throwsA(isA<SynqtApiException>().having((error) => error.errors.single.code, 'code', 'PAYIN_ALREADY_STARTED')),
-      );
-    });
-
-    test('a refusal keeps its codes and a UTF-8 body reads correctly without a charset', () async {
-      final client = MockClient(
-        (request) async => request.url.path.endsWith('availablePaymentOptions')
-            ? http.Response.bytes(
-                utf8.encode(
-                  '{"data":[{"paymentMethodCode":"PAYSHAP","paymentOperators":[{"code":"B","name":"Banco Ñ"}]}]}',
-                ),
-                200,
-                headers: {'content-type': 'application/json'},
-              )
-            : http.Response('{"code":"TOKEN_EXPIRED"}', 401),
-      );
-      final started = payin('order-1', client);
-      expect((await started.availablePaymentOptions()).single.operators.single.name, 'Banco Ñ');
-      await expectLater(
-        started.status(),
-        throwsA(isA<SynqtApiException>().having((error) => error.httpCode, 'httpCode', 401)),
-      );
-    });
-
     group('the sheet\'s bank list', () {
       // Answers each request with the next status (the last repeats) and counts the requests.
       Future<(List<PaymentOperator>?, int)> load(List<int> statuses) async {
@@ -432,5 +258,53 @@ void main() {
         expect(requests, 3);
       });
     });
+  });
+
+  test('time left counts down to the expiry', () {
+    final now = DateTime.parse('2026-10-27T13:16:32Z');
+    expect(timeLeft('2026-10-27T15:15:49.725253752Z', now), '01:59:17');
+    expect(timeLeft('2026-10-27T13:00:00Z', now), '');
+    expect(timeLeft('not a time', now), isNull);
+  });
+
+  test('a retry must be the same method as the existing payin', () {
+    const existing = '{"paymentMethodResponse":{"paymentMethodCode":"CAPITEC_PAY"}}';
+    requireSameMethod(existing, 'CAPITEC_PAY'); // a real retry passes
+    requireSameMethod(
+      '{"redirectTo":{"method":"GET","url":"https://example.com"}}',
+      'FNB_DIRECT_EFT',
+    ); // nothing to compare
+    try {
+      requireSameMethod(existing, 'FNB_DIRECT_EFT');
+      fail('expected a 409');
+    } on SynqtApiException catch (error) {
+      expect(error.httpCode, 409);
+      expect(
+        error.errors[0].description,
+        'This payin was already started with CAPITEC_PAY. Start a new payin to pay another way.',
+      );
+      expect(payinErrors(error).map((payinError) => payinError.text), [
+        'This payment was already started with another payment method. Start a new payment to pay another way.',
+      ]);
+    }
+  });
+
+  test('app links fall back to the app\'s own scheme', () {
+    expect(appLinks('https://pos.snapscan.io/qr/abc?id=1', 'snapscan'), [
+      'https://pos.snapscan.io/qr/abc?id=1',
+      'snapscan://pos.snapscan.io/qr/abc?id=1',
+    ]);
+    expect(appLinks('https://www.zapper.com/payWithZapper?qr=1', null), ['https://www.zapper.com/payWithZapper?qr=1']);
+  });
+
+  test('failure reasons have a payer message', () {
+    expect(
+      const FailureReason(code: 'PAYMENT_PROCESS_ERROR').payerMessage,
+      startsWith('Something went wrong while processing your payment.'),
+    );
+    expect(
+      const FailureReason(code: 'NEW_CODE').payerMessage,
+      'Your payment could not be completed. Please try again, or choose another payment method.',
+    );
   });
 }

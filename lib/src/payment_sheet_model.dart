@@ -2,12 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:synqt_core/synqt_core_internal.dart';
 
 import 'addon.dart';
 import 'method_form.dart';
-import 'payment_methods.dart';
-import 'results.dart';
-import 'results.dart' as results show methodName;
+import 'names.dart' as names show methodName, payerMessageKey;
 import 'strings.dart';
 
 /// What the sheet's order summary shows. [merchant] is null when the token cannot read GET /merchant-info.
@@ -40,7 +39,7 @@ class PaymentSheetModel extends ChangeNotifier {
        banksFailed = operators == null,
        _submit = submit,
        _submitJson = submitJson,
-       methodName = results.methodName(form.code) ?? text(form.name),
+       methodName = names.methodName(form.code) ?? text(form.name),
        inputs = form.fields
            .where((field) => !(field.kind == FieldKind.paymentOperator && (operators ?? []).isEmpty && !field.required))
            .toList() {
@@ -454,7 +453,8 @@ List<PayinError> payinErrors(SynqtApiException error) {
           err.field,
           text('synqt_error_with_code', [
             text(
-              payerMessageKey(err.code) ?? (err.field != null ? 'synqt_sheet_check_field' : 'synqt_failure_general'),
+              names.payerMessageKey(err.code) ??
+                  (err.field != null ? 'synqt_sheet_check_field' : 'synqt_failure_general'),
             ),
             err.code,
           ]),

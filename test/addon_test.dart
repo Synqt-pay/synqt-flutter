@@ -1,11 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:synqt/addon.dart';
-import 'package:synqt/src/method_form.dart';
-import 'package:synqt/src/method_forms.dart';
-import 'package:synqt/src/payment_sheet_model.dart';
-import 'package:synqt/src/results.dart';
-import 'package:synqt/synqt.dart';
+import 'package:synqt_core/synqt_core_internal.dart';
+import 'package:synqt_ui/addon.dart';
+import 'package:synqt_ui/src/method_form.dart';
+import 'package:synqt_ui/src/method_forms.dart';
+import 'package:synqt_ui/src/payment_sheet_model.dart';
+import 'package:synqt_ui/synqt_ui.dart';
 
 class _Method implements SheetMethod {
   _Method(this.code, [this.fields]);
@@ -55,14 +55,14 @@ void main() {
   test('an added method is offered and named once', () {
     addSheetMethod(_Method('TEST_ADDON'));
     addSheetMethod(_Method('TEST_ADDON'));
-    expect(Synqt.directPaymentMethods.where((method) => method.code == 'TEST_ADDON').length, 1);
+    expect(SynqtPaymentMethods.directPaymentMethods.where((method) => method.code == 'TEST_ADDON').length, 1);
     expect(const DirectPaymentMethod('TEST_ADDON').name, 'Test add-on');
     expect(const PaymentOption(code: 'TEST_ADDON').name, 'Test add-on');
   });
 
   test('built-in methods cannot be replaced, and CARD needs the add-on', () {
     expect(() => addSheetMethod(_Method('CAPITEC_PAY')), throwsA(isA<SynqtArgumentException>()));
-    expect(Synqt.directPaymentMethods.any((method) => method.code == 'CARD'), isFalse);
+    expect(SynqtPaymentMethods.directPaymentMethods.any((method) => method.code == 'CARD'), isFalse);
   });
 
   test('a 3-D Secure redirect becomes a redirect', () {

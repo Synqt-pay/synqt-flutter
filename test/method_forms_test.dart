@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:synqt/src/method_form.dart';
-import 'package:synqt/src/method_forms.dart';
-import 'package:synqt/src/payment_methods.dart';
-import 'package:synqt/src/results.dart';
-import 'package:synqt/src/strings.dart';
+import 'package:synqt_core/synqt_core_internal.dart';
+import 'package:synqt_ui/src/method_form.dart';
+import 'package:synqt_ui/src/method_forms.dart';
+import 'package:synqt_ui/src/names.dart';
+import 'package:synqt_ui/src/strings.dart';
 
 MethodForm form(String code) => methodForms.firstWhere((form) => form.code == code);
 

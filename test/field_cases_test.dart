@@ -2,8 +2,8 @@
 // ignore_for_file: lines_longer_than_80_chars
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:synqt/src/method_form.dart';
-import 'package:synqt/src/method_forms.dart';
+import 'package:synqt_ui/src/method_form.dart';
+import 'package:synqt_ui/src/method_forms.dart';
 
 void main() {
   test('every SDK checks these fields the same way', () {

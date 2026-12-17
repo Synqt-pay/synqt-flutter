@@ -3,6 +3,7 @@
 /// that method's fields itself.
 library;
 
+export 'package:synqt_core/synqt_core_internal.dart' show SynqtAddonPayin;
+
 export 'src/addon.dart' show MethodSection, MethodSectionException, SheetMethod, addSheetMethod;
-export 'src/payin.dart' show SynqtAddonPayin;
 export 'src/strings.dart' show text;
