@@ -1,6 +1,6 @@
 name: synqt_ui
 description: "SYNQT's Synqt-branded payment sheet and hosted Payment Web App for Flutter, on top of synqt_core."
-version: 0.1.0
+version: 0.3.1
 homepage: https://github.com/synqt-pay/synqt-flutter-ui
 repository: https://github.com/synqt-pay/synqt-flutter-ui
 issue_tracker: https://github.com/synqt-pay/synqt-flutter-ui/issues
@@ -20,7 +20,7 @@ dependencies:
     sdk: flutter
   flutter_svg: ^2.0.10
   http: ^1.2.2
-  synqt_core: ^0.1.0 # the API client; the sheet and the Payment Web App are built on it
+  synqt_core: ^0.3.1 # the API client; the sheet and the Payment Web App are built on it
   url_launcher: ^6.3.0
   webview_flutter: ^4.8.0
   webview_flutter_wkwebview: ^3.13.0 # already in through webview_flutter; imported for the iOS back swipe

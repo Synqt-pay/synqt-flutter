@@ -1,4 +1,4 @@
-## 0.1.0
+## 0.3.1
 
 - First public release of the Synqt Flutter payment sheet, published on pub.dev as `synqt_ui`. Import it with `package:synqt_ui/synqt_ui.dart`, which also exports the API client from `synqt_core`.
 - The API client, models and errors are in `synqt_core`, which has no widgets and can be used without this package.
