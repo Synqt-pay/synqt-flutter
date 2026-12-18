@@ -72,7 +72,7 @@ or add it to your `pubspec.yaml` yourself and run `flutter pub get`:
 
 ```yaml
 dependencies:
-  synqt_ui: ^0.1.0
+  synqt_ui: ^0.3.1
 ```
 
 `synqt_ui` brings `synqt_core`, the API client, and re-exports it, so this one import is all the sheet needs. An app that only calls the API, without the sheet, can depend on `synqt_core` alone; it has no widgets and needs no Flutter UI packages. To upgrade, run `flutter pub upgrade synqt_ui`. The package brings its own fonts, strings and icons. On Android, make sure your app's main `AndroidManifest.xml` (not only the debug one) has `<uses-permission android:name="android.permission.INTERNET"/>`. Nothing goes in your iOS `Info.plist`.
