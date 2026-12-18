@@ -1,0 +1,45 @@
+name: Tests
+
+# Runs on every branch push, so a new branch is tested straight away. Docs-only pushes are skipped. Public repo, so the
+# runner minutes are free; the timeout and the cancel-in-progress rule keep a stuck or superseded run short.
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md', 'docs/**']
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: flutter-ui
+      - uses: actions/checkout@v4
+        with:
+          repository: synqt-pay/synqt-flutter-core
+          path: flutter-core
+      - name: Use the core checkout
+        working-directory: flutter-ui
+        run: |
+          printf 'dependency_overrides:\n  synqt_core:\n    path: ../flutter-core\n' > pubspec_overrides.yaml
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Dependencies
+        working-directory: flutter-ui
+        run: flutter pub get
+      - name: Analyze
+        working-directory: flutter-ui
+        run: flutter analyze
+      - name: Test
+        working-directory: flutter-ui
+        run: flutter test
