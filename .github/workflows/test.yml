@@ -19,10 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: flutter-ui
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: synqt-pay/synqt-flutter-core
           path: flutter-core
